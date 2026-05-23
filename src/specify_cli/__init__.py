@@ -2970,7 +2970,7 @@ def extension_add(
     speckit_version = get_speckit_version()
 
     if force:
-        console.print("[yellow]--force:[/yellow] Will overwrite if already installed\n")
+        console.print("[yellow]--force:[/yellow] Will overwrite if already installed")
 
     try:
         with console.status(f"[cyan]Installing extension: {extension}[/cyan]"):
