@@ -37,6 +37,7 @@ from pathlib import Path
 
 from typing import Any, Optional
 
+import click
 import typer
 from rich.panel import Panel
 from rich.live import Live
@@ -47,6 +48,7 @@ from .integration_runtime import (
     resolve_integration_options as _resolve_integration_options_impl,
     with_integration_setting as _with_integration_setting,
 )
+from .integration_scaffold import supported_integration_scaffold_types
 from .integration_state import (
     INTEGRATION_JSON,
     INTEGRATION_STATE_SCHEMA,
@@ -1295,6 +1297,8 @@ dev_integration_app = typer.Typer(
 )
 dev_app.add_typer(dev_integration_app, name="integration")
 
+INTEGRATION_SCAFFOLD_TYPES = supported_integration_scaffold_types()
+
 
 @dev_integration_app.command("scaffold")
 def dev_integration_scaffold(
@@ -1302,7 +1306,8 @@ def dev_integration_scaffold(
     integration_type: str = typer.Option(
         "markdown",
         "--type",
-        help="Scaffold type: markdown, toml, yaml, or skills",
+        click_type=click.Choice(INTEGRATION_SCAFFOLD_TYPES),
+        help=f"Scaffold type: {', '.join(INTEGRATION_SCAFFOLD_TYPES)}",
     ),
 ):
     """Create a minimal built-in integration package and test skeleton."""
