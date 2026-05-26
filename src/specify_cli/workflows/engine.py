@@ -427,6 +427,14 @@ class WorkflowEngine:
             User-provided input values.
         run_id:
             Optional run ID (auto-generated if not provided).
+        dry_run:
+            If ``True``, each step is executed normally but without
+            invoking the underlying AI integration (e.g. no CLI subprocess
+            is spawned for ``command`` steps, interactive gates return
+            ``COMPLETED`` immediately, etc.).  The workflow state is
+            still persisted to disk so ``specify workflow resume`` works.
+            Use this to preview the resolved inputs and prompts for a
+            workflow without making any AI API calls.
 
         Returns
         -------

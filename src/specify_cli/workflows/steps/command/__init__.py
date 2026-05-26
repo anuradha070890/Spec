@@ -68,7 +68,7 @@ class CommandStep(StepBase):
             invoke_str = f"{command} {args_str}".strip()
             output["dispatched"] = False
             output["dry_run"] = True
-            output["exit_code"] = None
+            output["exit_code"] = 0
             output["stdout"] = ""
             output["stderr"] = ""
             output["invoke_command"] = invoke_str

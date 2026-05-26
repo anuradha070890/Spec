@@ -616,7 +616,7 @@ def specify_specify(
         )
     console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
     if dry_run:
-        console.print("[dim]Run with --dry-run to see step details. Run without --dry-run to execute.[/dim]")
+        console.print("[dim]Run without --dry-run to execute.[/dim]")
 
 
 @specify_app.command("plan")
@@ -684,7 +684,7 @@ def specify_plan(
         )
     console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
     if dry_run:
-        console.print("[dim]Run with --dry-run to see step details. Run without --dry-run to execute.[/dim]")
+        console.print("[dim]Run without --dry-run to execute.[/dim]")
 
 
 # ===== Extension Commands =====
