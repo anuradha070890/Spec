@@ -53,12 +53,6 @@ class CommandStep(StepBase):
         if step_options:
             options.update(step_options)
 
-        # Attempt CLI dispatch
-        args_str = str(resolved_input.get("args", ""))
-        dispatch_result = self._try_dispatch(
-            command, integration, model, args_str, context
-        )
-
         output: dict[str, Any] = {
             "command": command,
             "integration": integration,
@@ -66,6 +60,34 @@ class CommandStep(StepBase):
             "options": options,
             "input": resolved_input,
         }
+
+        # Dry-run: show the rendered prompt without invoking the AI
+        if context.dry_run:
+            args_str = str(resolved_input.get("args", ""))
+            # Reconstruct what the integration would build for the invocation
+            invoke_str = f"{command} {args_str}".strip()
+            output["dispatched"] = False
+            output["dry_run"] = True
+            output["exit_code"] = None
+            output["stdout"] = ""
+            output["stderr"] = ""
+            output["invoke_command"] = invoke_str
+            output["message"] = (
+                f"[DRY RUN] Command: {invoke_str}\n"
+                f"         Integration: {integration}\n"
+                f"         Model: {model}\n"
+                f"         (AI invocation skipped — use without --dry-run to execute)"
+            )
+            return StepResult(
+                status=StepStatus.COMPLETED,
+                output=output,
+            )
+
+        # Attempt CLI dispatch
+        args_str = str(resolved_input.get("args", ""))
+        dispatch_result = self._try_dispatch(
+            command, integration, model, args_str, context
+        )
 
         if dispatch_result is not None:
             output["exit_code"] = dispatch_result["exit_code"]

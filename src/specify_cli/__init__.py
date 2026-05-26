@@ -541,6 +541,152 @@ def version(
 app.add_typer(_self_app, name="self")
 
 
+# ===== Spec / Plan Commands (direct CLI access with dry-run) =====
+
+specify_app = typer.Typer(
+    name="specify",
+    help="Create a feature specification (direct CLI alternative to /speckit.specify in coding agents)",
+    add_completion=False,
+)
+app.add_typer(specify_app, name="specify")
+
+
+@specify_app.command("specify")
+def specify_specify(
+    spec: str = typer.Option(
+        ..., "--spec", "-s", help="Feature description (what to build and why)"
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Show rendered prompt/inputs without invoking the AI"
+    ),
+):
+    """Create a feature specification from a description.
+
+    This is a direct CLI alternative to the /speckit.specify agent command.
+    Runs the spec workflow and generates spec.md in the feature directory.
+
+    Examples:
+        specify specify --spec "Build a kanban board with drag-and-drop"
+        specify specify --spec "Photo album app" --dry-run
+    """
+    from .workflows.engine import WorkflowEngine
+
+    project_root = _require_specify_project()
+    engine = WorkflowEngine(project_root)
+    engine.on_step_start = lambda sid, label: console.print(f"  \u25b8 [{sid}] {label} \u2026")
+
+    try:
+        definition = engine.load_workflow("speckit")
+    except FileNotFoundError:
+        console.print("[red]Error:[/red] speckit workflow not installed. Run 'specify init' first.")
+        raise typer.Exit(1)
+    except ValueError as exc:
+        console.print(f"[red]Error:[/red] Invalid workflow: {exc}")
+        raise typer.Exit(1)
+
+    errors = engine.validate(definition)
+    if errors:
+        console.print("[red]Workflow validation failed:[/red]")
+        for err in errors:
+            console.print(f"  \u2022 {err}")
+        raise typer.Exit(1)
+
+    inputs = {"spec": spec, "integration": "auto", "scope": "full"}
+
+    console.print(f"\n[bold cyan]Running:[/bold cyan] specify specify")
+    console.print(f"[dim]Spec: {spec[:60]}{'...' if len(spec) > 60 else ''}[/dim]\n")
+
+    if dry_run:
+        console.print("[bold yellow]DRY RUN — no AI invocation will occur[/bold yellow]\n")
+
+    try:
+        state = engine.execute(definition, inputs, dry_run=dry_run)
+    except ValueError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(1)
+    except Exception as exc:
+        console.print(f"[red]Workflow failed:[/red] {exc}")
+        raise typer.Exit(1)
+
+    if dry_run:
+        status_color = "yellow"
+    else:
+        status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
+            state.status.value, "white"
+        )
+    console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
+    if dry_run:
+        console.print("[dim]Run with --dry-run to see step details. Run without --dry-run to execute.[/dim]")
+
+
+@specify_app.command("plan")
+def specify_plan(
+    spec: str = typer.Option(
+        ..., "--spec", "-s", help="Feature description (what to build and why)"
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Show rendered prompt/inputs without invoking the AI"
+    ),
+):
+    """Create an implementation plan from a feature description.
+
+    This is a direct CLI alternative to the /speckit.plan agent command.
+    Runs the plan step of the speckit workflow.
+
+    Examples:
+        specify plan --spec "Build a kanban board with drag-and-drop"
+        specify plan --spec "Photo album app" --dry-run
+    """
+    from .workflows.engine import WorkflowEngine
+
+    project_root = _require_specify_project()
+    engine = WorkflowEngine(project_root)
+    engine.on_step_start = lambda sid, label: console.print(f"  \u25b8 [{sid}] {label} \u2026")
+
+    try:
+        definition = engine.load_workflow("speckit")
+    except FileNotFoundError:
+        console.print("[red]Error:[/red] speckit workflow not installed. Run 'specify init' first.")
+        raise typer.Exit(1)
+    except ValueError as exc:
+        console.print(f"[red]Error:[/red] Invalid workflow: {exc}")
+        raise typer.Exit(1)
+
+    errors = engine.validate(definition)
+    if errors:
+        console.print("[red]Workflow validation failed:[/red]")
+        for err in errors:
+            console.print(f"  \u2022 {err}")
+        raise typer.Exit(1)
+
+    inputs = {"spec": spec, "integration": "auto", "scope": "full"}
+
+    console.print(f"\n[bold cyan]Running:[/bold cyan] specify plan")
+    console.print(f"[dim]Spec: {spec[:60]}{'...' if len(spec) > 60 else ''}[/dim]\n")
+
+    if dry_run:
+        console.print("[bold yellow]DRY RUN — no AI invocation will occur[/bold yellow]\n")
+
+    try:
+        state = engine.execute(definition, inputs, dry_run=dry_run)
+    except ValueError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(1)
+    except Exception as exc:
+        console.print(f"[red]Workflow failed:[/red] {exc}")
+        raise typer.Exit(1)
+
+    if dry_run:
+        status_color = "yellow"
+    else:
+        status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
+            state.status.value, "white"
+        )
+    console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
+    if dry_run:
+        console.print("[dim]Run with --dry-run to see step details. Run without --dry-run to execute.[/dim]")
+
+
 # ===== Extension Commands =====
 
 extension_app = typer.Typer(
@@ -4012,6 +4158,9 @@ def workflow_run(
     input_values: list[str] | None = typer.Option(
         None, "--input", "-i", help="Input values as key=value pairs"
     ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Show the rendered prompt/inputs for each step without invoking the AI"
+    ),
 ):
     """Run a workflow from an installed ID or local YAML path."""
     from .workflows.engine import WorkflowEngine
@@ -4050,8 +4199,11 @@ def workflow_run(
     console.print(f"\n[bold cyan]Running workflow:[/bold cyan] {definition.name} ({definition.id})")
     console.print(f"[dim]Version: {definition.version}[/dim]\n")
 
+    if dry_run:
+        console.print("[bold yellow]DRY RUN — no AI invocation will occur[/bold yellow]\n")
+
     try:
-        state = engine.execute(definition, inputs)
+        state = engine.execute(definition, inputs, dry_run=dry_run)
     except ValueError as exc:
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)

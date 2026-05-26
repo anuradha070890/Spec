@@ -43,6 +43,13 @@ class GateStep(StepBase):
             "choice": None,
         }
 
+        # Dry-run: skip interactive gates
+        if context.dry_run:
+            return StepResult(
+                status=StepStatus.COMPLETED,
+                output=output,
+            )
+
         # Non-interactive: pause for later resume
         if not sys.stdin.isatty():
             return StepResult(status=StepStatus.PAUSED, output=output)
