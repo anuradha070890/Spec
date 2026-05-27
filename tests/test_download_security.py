@@ -32,6 +32,10 @@ class _Response:
         return self.data if size < 0 else self.data[:size]
 
 
+class _CustomZipError(ValueError):
+    pass
+
+
 def _constant_int(node: ast.AST) -> int | None:
     if isinstance(node, ast.Constant) and isinstance(node.value, int):
         return node.value
@@ -126,6 +130,16 @@ def test_safe_extract_zip_rejects_traversal(tmp_path, member_name):
         safe_extract_zip(zip_path, tmp_path / "out")
 
 
+@pytest.mark.parametrize("member_name", ["", ".", "./file.txt", "nested/./file.txt", "nested//file.txt"])
+def test_safe_extract_zip_rejects_dot_path_segments(tmp_path, member_name):
+    zip_path = tmp_path / "bad.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr(member_name, "nope")
+
+    with pytest.raises(_CustomZipError, match="Unsafe path"):
+        safe_extract_zip(zip_path, tmp_path / "out", error_type=_CustomZipError)
+
+
 def test_safe_extract_zip_rejects_symlinks(tmp_path):
     zip_path = tmp_path / "bad.zip"
     info = zipfile.ZipInfo("link")
@@ -165,6 +179,44 @@ def test_safe_extract_zip_rejects_total_uncompressed_size(tmp_path):
 
     with pytest.raises(ValueError, match="maximum uncompressed size"):
         safe_extract_zip(zip_path, tmp_path / "out", max_total_bytes=5)
+
+
+def test_safe_extract_zip_wraps_bad_zip_file(tmp_path):
+    zip_path = tmp_path / "bad.zip"
+    zip_path.write_bytes(b"not a zip archive")
+
+    with pytest.raises(_CustomZipError, match="Invalid ZIP archive"):
+        safe_extract_zip(zip_path, tmp_path / "out", error_type=_CustomZipError)
+
+
+def test_safe_extract_zip_wraps_filesystem_errors(tmp_path):
+    zip_path = tmp_path / "ok.zip"
+    blocked_parent = tmp_path / "blocked"
+    blocked_parent.write_text("not a directory", encoding="utf-8")
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("file.txt", "hello")
+
+    with pytest.raises(_CustomZipError, match="Failed to create parent directory"):
+        safe_extract_zip(
+            zip_path,
+            blocked_parent / "out",
+            error_type=_CustomZipError,
+        )
+
+
+def test_safe_extract_zip_wraps_directory_filesystem_errors(tmp_path):
+    zip_path = tmp_path / "ok.zip"
+    blocked_parent = tmp_path / "blocked"
+    blocked_parent.write_text("not a directory", encoding="utf-8")
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.mkdir("dir")
+
+    with pytest.raises(_CustomZipError, match="Failed to create ZIP directory"):
+        safe_extract_zip(
+            zip_path,
+            blocked_parent / "out",
+            error_type=_CustomZipError,
+        )
 
 
 def test_safe_extract_zip_extracts_safe_archive(tmp_path):
