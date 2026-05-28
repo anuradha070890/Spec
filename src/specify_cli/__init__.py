@@ -551,7 +551,7 @@ specify_app = typer.Typer(
 app.add_typer(specify_app, name="specify")
 
 
-@specify_app.command("specify")
+@specify_app.command("spec")
 def specify_specify(
     spec: str = typer.Option(
         ..., "--spec", "-s", help="Feature description (what to build and why)"
@@ -566,8 +566,8 @@ def specify_specify(
     Runs the spec workflow and generates spec.md in the feature directory.
 
     Examples:
-        specify specify --spec "Build a kanban board with drag-and-drop"
-        specify specify --spec "Photo album app" --dry-run
+        specify spec --spec "Build a kanban board with drag-and-drop"
+        specify spec --spec "Photo album app" --dry-run
     """
     from .workflows.engine import WorkflowEngine
 
@@ -593,7 +593,7 @@ def specify_specify(
 
     inputs = {"spec": spec, "integration": "auto", "scope": "full"}
 
-    console.print(f"\n[bold cyan]Running:[/bold cyan] specify specify")
+    console.print(f"\n[bold cyan]Running:[/bold cyan] specify spec")
     console.print(f"[dim]Spec: {spec[:60]}{'...' if len(spec) > 60 else ''}[/dim]\n")
 
     if dry_run:
