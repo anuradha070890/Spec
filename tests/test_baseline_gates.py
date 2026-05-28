@@ -278,6 +278,7 @@ class TestSharedBaselineGate:
         assert result.returncode == 1, "corrupt base should not crash the script"
         assert f"'{gate.config.label}'" in result.stderr
         assert "Could not parse baseline" in result.stderr
+        assert base_sha not in result.stderr
 
     def test_head_missing_fails_closed(self, gate: GateHandle):
         """If the baseline existed at base but is missing in the working

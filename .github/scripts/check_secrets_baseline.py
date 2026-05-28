@@ -53,7 +53,7 @@ def _read_baseline_at(ref: str) -> tuple[dict, bool]:
     try:
         return json.loads(blob), True
     except json.JSONDecodeError:
-        print(f"Could not parse baseline at {ref}; treating as empty.", file=sys.stderr)
+        print("Could not parse baseline at base ref; treating as empty.", file=sys.stderr)
         return {"results": {}}, True
 
 
