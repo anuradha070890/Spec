@@ -415,9 +415,7 @@ SKILL_DESCRIPTIONS = {
 # ===== init command =====
 # Moved to commands/init.py — registered here to preserve CLI surface.
 from .commands import init as _init_cmd  # noqa: E402
-from .commands import workflow as _workflow_cmd  # noqa: E402
 _init_cmd.register(app)
-_workflow_cmd.register(app)
 
 
 @app.command()
