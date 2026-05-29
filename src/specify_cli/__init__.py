@@ -415,7 +415,9 @@ SKILL_DESCRIPTIONS = {
 # ===== init command =====
 # Moved to commands/init.py — registered here to preserve CLI surface.
 from .commands import init as _init_cmd  # noqa: E402
+from .commands import workflow as _workflow_cmd  # noqa: E402
 _init_cmd.register(app)
+_workflow_cmd.register(app)
 
 
 @app.command()
@@ -556,9 +558,6 @@ def specify_specify(
     spec: str = typer.Option(
         ..., "--spec", "-s", help="Feature description (what to build and why)"
     ),
-    dry_run: bool = typer.Option(
-        False, "--dry-run", help="Show rendered prompt/inputs without invoking the AI"
-    ),
 ):
     """Create a feature specification from a description.
 
@@ -567,7 +566,7 @@ def specify_specify(
 
     Examples:
         specify spec --spec "Build a kanban board with drag-and-drop"
-        specify spec --spec "Photo album app" --dry-run
+        specify spec --spec "Photo album app"
     """
     from .workflows.engine import WorkflowEngine
 
@@ -596,11 +595,9 @@ def specify_specify(
     console.print(f"\n[bold cyan]Running:[/bold cyan] specify spec")
     console.print(f"[dim]Spec: {spec[:60]}{'...' if len(spec) > 60 else ''}[/dim]\n")
 
-    if dry_run:
-        console.print("[bold yellow]DRY RUN — no AI invocation will occur[/bold yellow]\n")
 
     try:
-        state = engine.execute(definition, inputs, dry_run=dry_run)
+        state = engine.execute(definition, inputs)
     except ValueError as exc:
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
@@ -608,24 +605,15 @@ def specify_specify(
         console.print(f"[red]Workflow failed:[/red] {exc}")
         raise typer.Exit(1)
 
-    if dry_run:
-        status_color = "yellow"
-    else:
-        status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
-            state.status.value, "white"
-        )
-    console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
-    if dry_run:
-        console.print("[dim]Run without --dry-run to execute.[/dim]")
+    status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
+        state.status.value, "white"
+    )
 
 
 @specify_app.command("plan")
 def specify_plan(
     spec: str = typer.Option(
         ..., "--spec", "-s", help="Feature description (what to build and why)"
-    ),
-    dry_run: bool = typer.Option(
-        False, "--dry-run", help="Show rendered prompt/inputs without invoking the AI"
     ),
 ):
     """Create an implementation plan from a feature description.
@@ -635,7 +623,7 @@ def specify_plan(
 
     Examples:
         specify plan --spec "Build a kanban board with drag-and-drop"
-        specify plan --spec "Photo album app" --dry-run
+        specify plan --spec "Photo album app"
     """
     from .workflows.engine import WorkflowEngine
 
@@ -664,11 +652,9 @@ def specify_plan(
     console.print(f"\n[bold cyan]Running:[/bold cyan] specify plan")
     console.print(f"[dim]Spec: {spec[:60]}{'...' if len(spec) > 60 else ''}[/dim]\n")
 
-    if dry_run:
-        console.print("[bold yellow]DRY RUN — no AI invocation will occur[/bold yellow]\n")
 
     try:
-        state = engine.execute(definition, inputs, dry_run=dry_run)
+        state = engine.execute(definition, inputs)
     except ValueError as exc:
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
@@ -676,15 +662,9 @@ def specify_plan(
         console.print(f"[red]Workflow failed:[/red] {exc}")
         raise typer.Exit(1)
 
-    if dry_run:
-        status_color = "yellow"
-    else:
-        status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
-            state.status.value, "white"
-        )
-    console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
-    if dry_run:
-        console.print("[dim]Run without --dry-run to execute.[/dim]")
+    status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
+        state.status.value, "white"
+    )
 
 
 # ===== Extension Commands =====
