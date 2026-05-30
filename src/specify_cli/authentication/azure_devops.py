@@ -17,6 +17,10 @@ if TYPE_CHECKING:
 _ADO_RESOURCE_ID = "499b84ac-1321-427f-aa17-267ca6975798"
 
 
+class _TokenResponseTooLarge(Exception):
+    """Raised when an Azure AD token response exceeds the bounded read limit."""
+
+
 class AzureDevOpsAuth(AuthProvider):
     """Azure DevOps authentication provider.
 
@@ -115,6 +119,7 @@ class AzureDevOpsAuth(AuthProvider):
                 payload = _json.loads(
                     read_response_limited(
                         resp,
+                        error_type=_TokenResponseTooLarge,
                         label="Azure DevOps token response",
                     ).decode("utf-8")
                 )
@@ -123,7 +128,10 @@ class AzureDevOpsAuth(AuthProvider):
         except (
             urllib.error.URLError,
             OSError,
-            ValueError,
-            KeyError,
+            _json.JSONDecodeError,
+            _TokenResponseTooLarge,
         ):
+            # Network failure, malformed JSON, or an oversized response — fall
+            # through to the next strategy. Unrelated programming errors (other
+            # ValueErrors, KeyErrors) intentionally propagate so they surface.
             return None

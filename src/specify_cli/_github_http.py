@@ -12,6 +12,8 @@ import urllib.request
 from typing import Dict
 from urllib.parse import urlparse
 
+from specify_cli._download_security import is_https_or_localhost_http
+
 # GitHub-owned hostnames that should receive the Authorization header.
 # Includes codeload.github.com because GitHub archive URL downloads
 # (e.g. /archive/refs/tags/<tag>.zip) redirect there and require auth
@@ -55,12 +57,6 @@ def build_github_request(url: str) -> urllib.request.Request:
     return urllib.request.Request(url, headers=headers)
 
 
-def _is_https_or_localhost_http(url: str) -> bool:
-    parsed = urlparse(url)
-    is_localhost = parsed.hostname in ("localhost", "127.0.0.1", "::1")
-    return parsed.scheme == "https" or (parsed.scheme == "http" and is_localhost)
-
-
 class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
     """Redirect handler that drops the Authorization header when leaving GitHub.
 
@@ -70,7 +66,7 @@ class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not _is_https_or_localhost_http(newurl):
+        if not is_https_or_localhost_http(newurl):
             raise urllib.error.URLError(
                 f"Refusing unsafe redirect to non-HTTPS URL: {newurl}"
             )

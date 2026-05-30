@@ -8,6 +8,7 @@ the stub is contractually network-free. Run this module under `pytest-socket`
 (if installed) with `--disable-socket` as an extra safety net.
 """
 
+import io
 import json
 import urllib.error
 import importlib.metadata
@@ -39,7 +40,10 @@ _RATE_LIMITED_REASON = (
 def _mock_urlopen_response(payload: dict) -> MagicMock:
     body = json.dumps(payload).encode("utf-8")
     resp = MagicMock()
-    resp.read.return_value = body
+    # Back read() with a real stream so it advances and returns b"" at EOF,
+    # matching http.client.HTTPResponse (a fixed return_value would loop forever
+    # under read_response_limited's bounded read loop).
+    resp.read.side_effect = io.BytesIO(body).read
     cm = MagicMock()
     cm.__enter__.return_value = resp
     cm.__exit__.return_value = False

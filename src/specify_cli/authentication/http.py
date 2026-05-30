@@ -16,6 +16,7 @@ import urllib.request
 from fnmatch import fnmatch
 from urllib.parse import urlparse
 
+from .._download_security import is_https_or_localhost_http
 from . import get_provider
 from .config import AuthConfigEntry, _default_config_path, find_entries_for_url, load_auth_config
 
@@ -56,12 +57,6 @@ def _hostname_in_hosts(hostname: str, hosts: tuple[str, ...]) -> bool:
     return any(p == hostname or fnmatch(hostname, p) for p in hosts)
 
 
-def _is_https_or_localhost_http(url: str) -> bool:
-    parsed = urlparse(url)
-    is_localhost = parsed.hostname in ("localhost", "127.0.0.1", "::1")
-    return parsed.scheme == "https" or (parsed.scheme == "http" and is_localhost)
-
-
 class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
     """Drop ``Authorization`` when a redirect leaves the entry's declared hosts."""
 
@@ -70,7 +65,7 @@ class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
         self._hosts = hosts
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not _is_https_or_localhost_http(newurl):
+        if not is_https_or_localhost_http(newurl):
             raise urllib.error.URLError(
                 f"Refusing unsafe redirect to non-HTTPS URL: {newurl}"
             )
