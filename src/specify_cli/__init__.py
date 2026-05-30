@@ -2114,10 +2114,15 @@ def preset_add(
                         zip_path.write_bytes(
                             read_response_limited(
                                 response,
+                                error_type=PresetError,
                                 label=f"preset {from_url}",
                             )
                         )
-                except (urllib.error.URLError, ValueError) as e:
+                # The URL scheme is validated above, so the only failures here
+                # are network errors and an oversized body (raised as PresetError
+                # via error_type). Catching those specifically lets unrelated
+                # ValueErrors surface instead of masquerading as download errors.
+                except (urllib.error.URLError, PresetError) as e:
                     console.print(f"[red]Error:[/red] Failed to download: {e}")
                     raise typer.Exit(1)
 
@@ -3047,13 +3052,18 @@ def extension_add(
                     ) as response:
                         zip_data = read_response_limited(
                             response,
+                            error_type=ExtensionError,
                             label=f"extension {from_url}",
                         )
                     zip_path.write_bytes(zip_data)
 
                     # Install from downloaded ZIP
                     manifest = manager.install_from_zip(zip_path, speckit_version, priority=priority)
-                except (urllib.error.URLError, ValueError) as e:
+                # ExtensionError covers an oversized body (via error_type) and the
+                # ValidationError/ExtensionError raised by install_from_zip; URL
+                # scheme is validated above. Catching these instead of a blanket
+                # ValueError lets unrelated ValueErrors surface as real errors.
+                except (urllib.error.URLError, ExtensionError) as e:
                     console.print(f"[red]Error:[/red] Failed to download from {from_url}: {e}")
                     raise typer.Exit(1)
                 finally:
