@@ -5,7 +5,6 @@ from __future__ import annotations
 import typer
 
 from .._console import console
-from .._utils import _display_project_path
 from ..workflows.engine import WorkflowEngine
 
 workflow_app = typer.Typer(
@@ -118,7 +117,7 @@ def workflow_run(
         console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}]")
         if state.status.value == "paused":
             console.print(f"[dim]Run ID: {state.run_id}[/dim]")
-            console.print("[dim]Resume with: specify workflow resume {run_id}[/dim]")
+            console.print(f"[dim]Resume with: specify workflow resume {run_id}[/dim]")
 
 
 @workflow_app.command("list")

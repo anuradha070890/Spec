@@ -672,6 +672,7 @@ def specify_specify(
     status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
         state.status.value, "white"
     )
+    console.print(f"[{status_color}]Status: {state.status.value}[/{status_color}]")
 
     # Print dry-run step outputs so the user sees the rendered prompt/inputs
     if state.status.value == "completed":
@@ -739,6 +740,7 @@ def specify_plan(
     status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
         state.status.value, "white"
     )
+    console.print(f"[{status_color}]Status: {state.status.value}[/{status_color}]")
 
     # Print dry-run step outputs so the user sees the rendered prompt/inputs
     if state.status.value == "completed":
