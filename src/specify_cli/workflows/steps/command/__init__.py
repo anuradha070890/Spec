@@ -64,8 +64,17 @@ class CommandStep(StepBase):
         # Dry-run: show the rendered prompt without invoking the AI
         if context.dry_run:
             args_str = str(resolved_input.get("args", ""))
-            # Reconstruct what the integration would build for the invocation
-            invoke_str = f"{command} {args_str}".strip()
+            # Use the integration's own build_command_invocation() so the
+            # preview matches exactly what would be dispatched at runtime
+            invoke_str = args_str
+            if integration:
+                try:
+                    from specify_cli.integrations import get_integration
+                    impl = get_integration(integration)
+                    if impl is not None:
+                        invoke_str = impl.build_command_invocation(command, args_str)
+                except Exception:
+                    pass  # Fall back to plain command args
             output["dispatched"] = False
             output["dry_run"] = True
             output["exit_code"] = 0

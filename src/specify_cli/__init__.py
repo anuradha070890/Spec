@@ -483,6 +483,10 @@ SKILL_DESCRIPTIONS = {
 from .commands import init as _init_cmd  # noqa: E402
 _init_cmd.register(app)
 
+# ===== workflow commands =====
+from .commands import workflow as _workflow_cmd  # noqa: E402
+_workflow_cmd.register(app)
+
 
 @app.command()
 def check():

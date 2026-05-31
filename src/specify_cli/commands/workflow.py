@@ -14,6 +14,11 @@ workflow_app = typer.Typer(
 )
 
 
+def register(app: typer.Typer) -> None:
+    """Register workflow commands on the root app."""
+    app.add_typer(workflow_app, name="workflow")
+
+
 def _require_specify_project() -> str:
     """Return project root path if within a spec-kit project."""
     from pathlib import Path
@@ -29,7 +34,7 @@ def _require_specify_project() -> str:
 @workflow_app.command("run")
 def workflow_run(
     workflow_id: str = typer.Argument(..., help="Workflow ID or path to workflow YAML"),
-    input_spec: str = typer.Option(
+    input_spec: list[str] = typer.Option(
         None, "--spec", "-s", help="Workflow input as key=value pairs (repeatable)"
     ),
     dry_run: bool = typer.Option(
