@@ -111,6 +111,15 @@ def workflow_run(
         status_color = "yellow"
         console.print(f"\n[{status_color}]Status: {state.status.value}[/{status_color}] (dry-run)")
         console.print("[dim]Run without --dry-run to execute for real.[/dim]")
+        # Print dry-run step outputs so the user sees rendered command details
+        if state.status.value == "completed":
+            for step_id, step_data in state.step_results.items():
+                output = step_data.get("output", {})
+                if output.get("dry_run"):
+                    msg = output.get("message", "")
+                    if msg:
+                        console.print(f"\n[bold cyan]Step:[/bold cyan] {step_id}")
+                        console.print(msg)
     else:
         status_color_map = {
             "completed": "green",
