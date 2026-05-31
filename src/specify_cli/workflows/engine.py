@@ -417,6 +417,9 @@ class WorkflowEngine:
         inputs: dict[str, Any] | None = None,
         run_id: str | None = None,
         dry_run: bool = False,
+        *,
+        start_at: str | None = None,
+        stop_after: str | None = None,
     ) -> RunState:
         """Execute a workflow definition.
 
@@ -436,6 +439,12 @@ class WorkflowEngine:
             still persisted to disk so ``specify workflow resume`` works.
             Use this to preview the resolved inputs and prompts for a
             workflow without making any AI API calls.
+        start_at:
+            Step ID to start execution from (inclusive).  If ``None``,
+            execution begins at the first step.
+        stop_after:
+            Step ID to stop execution after (inclusive).  If ``None``,
+            execution runs to the last step.
 
         Returns
         -------
@@ -481,9 +490,24 @@ class WorkflowEngine:
             dry_run=dry_run,
         )
 
+        # Filter steps by start_at / stop_after
+        steps_to_run = definition.steps
+        if start_at is not None or stop_after is not None:
+            filtered = []
+            started = start_at is None
+            for step_cfg in steps_to_run:
+                step_id = step_cfg.get("id", "")
+                if not started and step_id == start_at:
+                    started = True
+                if started:
+                    filtered.append(step_cfg)
+                if stop_after is not None and step_id == stop_after:
+                    break
+            steps_to_run = filtered
+
         # Execute steps
         try:
-            self._execute_steps(definition.steps, context, state, STEP_REGISTRY)
+            self._execute_steps(steps_to_run, context, state, STEP_REGISTRY)
         except KeyboardInterrupt:
             state.status = RunStatus.PAUSED
             state.append_log({"event": "workflow_interrupted"})

@@ -661,7 +661,7 @@ def specify_specify(
 
 
     try:
-        state = engine.execute(definition, inputs)
+        state = engine.execute(definition, inputs, start_at="specify", stop_after="specify")
     except ValueError as exc:
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
@@ -672,6 +672,16 @@ def specify_specify(
     status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
         state.status.value, "white"
     )
+
+    # Print dry-run step outputs so the user sees the rendered prompt/inputs
+    if state.status.value == "completed":
+        for step_id, step_data in state.step_results.items():
+            output = step_data.get("output", {})
+            if output.get("dry_run"):
+                msg = output.get("message", "")
+                if msg:
+                    console.print(f"\n[bold cyan]Step:[/bold cyan] {step_id}")
+                    console.print(msg)
 
 
 @specify_app.command("plan")
@@ -718,7 +728,7 @@ def specify_plan(
 
 
     try:
-        state = engine.execute(definition, inputs)
+        state = engine.execute(definition, inputs, start_at="plan", stop_after="plan")
     except ValueError as exc:
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
@@ -729,6 +739,16 @@ def specify_plan(
     status_color = {"completed": "green", "paused": "yellow", "failed": "red", "aborted": "red"}.get(
         state.status.value, "white"
     )
+
+    # Print dry-run step outputs so the user sees the rendered prompt/inputs
+    if state.status.value == "completed":
+        for step_id, step_data in state.step_results.items():
+            output = step_data.get("output", {})
+            if output.get("dry_run"):
+                msg = output.get("message", "")
+                if msg:
+                    console.print(f"\n[bold cyan]Step:[/bold cyan] {step_id}")
+                    console.print(msg)
 
 
 # ===== Extension Commands =====
@@ -4352,6 +4372,16 @@ def workflow_run(
 
     if state.status.value == "paused":
         console.print(f"\nResume with: [cyan]specify workflow resume {state.run_id}[/cyan]")
+
+    # Print dry-run step outputs so the user sees rendered command details
+    if dry_run and state.status.value == "completed":
+        for step_id, step_data in state.step_results.items():
+            output = step_data.get("output", {})
+            if output.get("dry_run"):
+                msg = output.get("message", "")
+                if msg:
+                    console.print(f"\n[bold cyan]Step:[/bold cyan] {step_id}")
+                    console.print(msg)
 
 
 @workflow_app.command("resume")
