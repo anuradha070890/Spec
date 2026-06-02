@@ -158,7 +158,10 @@ def register(app: typer.Typer) -> None:
             ensure_executable_scripts,
             save_init_options,
         )
-        from ..integration_runtime import with_integration_setting as _with_integration_setting
+        from ..integration_runtime import (
+            command_prefix_for_integration as _command_prefix_for_integration,
+            with_integration_setting as _with_integration_setting,
+        )
 
         show_banner()
         ai_deprecation_warning: str | None = None
@@ -453,6 +456,12 @@ def register(app: typer.Typer) -> None:
                     tracker=tracker,
                     force=force,
                     invoke_separator=resolved_integration.effective_invoke_separator(integration_parsed_options),
+                    command_prefix=_command_prefix_for_integration(
+                        resolved_integration,
+                        {"integration_settings": integration_settings},
+                        resolved_integration.key,
+                        integration_parsed_options,
+                    ),
                 )
                 tracker.complete("shared-infra", f"scripts ({selected_script}) + templates")
 
@@ -726,7 +735,6 @@ def register(app: typer.Typer) -> None:
         cursor_agent_skill_mode = selected_ai == "cursor-agent" and (ai_skills or _is_skills_integration)
         copilot_skill_mode = selected_ai == "copilot" and _is_skills_integration
         devin_skill_mode = selected_ai == "devin"
-        cline_skill_mode = selected_ai == "cline"
         native_skill_mode = codex_skill_mode or claude_skill_mode or kimi_skill_mode or agy_skill_mode or trae_skill_mode or cursor_agent_skill_mode or copilot_skill_mode or devin_skill_mode
 
         if codex_skill_mode and not ai_skills:
@@ -744,15 +752,10 @@ def register(app: typer.Typer) -> None:
         usage_label = "skills" if native_skill_mode else "slash commands"
 
         def _display_cmd(name: str) -> str:
-            if codex_skill_mode or agy_skill_mode or trae_skill_mode:
-                return f"$speckit-{name}"
-            if claude_skill_mode:
-                return f"/speckit-{name}"
-            if kimi_skill_mode:
-                return f"/skill:speckit-{name}"
-            if cursor_agent_skill_mode or copilot_skill_mode or devin_skill_mode or cline_skill_mode:
-                return f"/speckit-{name}"
-            return f"/speckit.{name}"
+            return resolved_integration.build_user_command_invocation(
+                f"speckit.{name}",
+                parsed_options=integration_parsed_options or None,
+            )
 
         steps_lines.append(f"{step_num}. Start using {usage_label} with your coding agent:")
 

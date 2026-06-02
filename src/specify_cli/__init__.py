@@ -40,6 +40,7 @@ from rich.panel import Panel
 from rich.align import Align
 from rich.table import Table
 from .integration_runtime import (
+    command_prefix_for_integration as _command_prefix_for_integration,
     invoke_separator_for_integration as _invoke_separator_for_integration,
     resolve_integration_options as _resolve_integration_options_impl,
     with_integration_setting as _with_integration_setting,
@@ -131,6 +132,7 @@ def _refresh_shared_templates(
     project_path: Path,
     *,
     invoke_separator: str,
+    command_prefix: str = "/",
     force: bool = False,
 ) -> None:
     """Refresh default-sensitive shared templates without touching scripts."""
@@ -141,6 +143,7 @@ def _refresh_shared_templates(
         repo_root=_repo_root(),
         console=console,
         invoke_separator=invoke_separator,
+        command_prefix=command_prefix,
         force=force,
     )
 
@@ -151,6 +154,7 @@ def _install_shared_infra(
     tracker: StepTracker | None = None,
     force: bool = False,
     invoke_separator: str = ".",
+    command_prefix: str = "/",
     refresh_managed: bool = False,
     refresh_hint: str | None = None,
 ) -> bool:
@@ -163,7 +167,8 @@ def _install_shared_infra(
 
     Shared scripts and page templates are processed to resolve
     ``__SPECKIT_COMMAND_<NAME>__`` placeholders using *invoke_separator*
-    (``"."`` for markdown agents, ``"-"`` for skills agents).
+    and *command_prefix* (for example ``"."``/``"/"`` for markdown agents
+    or ``"-"``/``"$"`` for Codex skills).
 
     Overwrite policy:
 
@@ -194,6 +199,7 @@ def _install_shared_infra(
         console=console,
         force=force,
         invoke_separator=invoke_separator,
+        command_prefix=command_prefix,
         refresh_managed=refresh_managed,
         refresh_hint=refresh_hint,
     )
@@ -205,6 +211,7 @@ def _install_shared_infra_or_exit(
     tracker: StepTracker | None = None,
     force: bool = False,
     invoke_separator: str = ".",
+    command_prefix: str = "/",
     refresh_managed: bool = False,
     refresh_hint: str | None = None,
 ) -> bool:
@@ -215,6 +222,7 @@ def _install_shared_infra_or_exit(
             tracker=tracker,
             force=force,
             invoke_separator=invoke_separator,
+            command_prefix=command_prefix,
             refresh_managed=refresh_managed,
             refresh_hint=refresh_hint,
         )
@@ -876,6 +884,9 @@ def _set_default_integration(
                 invoke_separator=_invoke_separator_for_integration(
                     integration, {"integration_settings": settings}, key, parsed_options
                 ),
+                command_prefix=_command_prefix_for_integration(
+                    integration, {"integration_settings": settings}, key, parsed_options
+                ),
                 force=refresh_templates_force,
                 refresh_managed=True,
                 refresh_hint=refresh_hint,
@@ -1095,6 +1106,9 @@ def integration_install(
         project_root,
         selected_script,
         invoke_separator=_invoke_separator_for_integration(
+            infra_integration, current, infra_key, infra_parsed
+        ),
+        command_prefix=_command_prefix_for_integration(
             infra_integration, current, infra_key, infra_parsed
         ),
     )
@@ -1613,6 +1627,9 @@ def integration_switch(
         invoke_separator=_invoke_separator_for_integration(
             target_integration, current, target, parsed_options
         ),
+        command_prefix=_command_prefix_for_integration(
+            target_integration, current, target, parsed_options
+        ),
         refresh_hint=(
             "To overwrite customizations, re-run with "
             "[cyan]specify integration switch ... --refresh-shared-infra[/cyan]."
@@ -1797,6 +1814,9 @@ def integration_upgrade(
         invoke_separator=_invoke_separator_for_integration(
             infra_integration, current, infra_key, infra_parsed
         ),
+        command_prefix=_command_prefix_for_integration(
+            infra_integration, current, infra_key, infra_parsed
+        ),
     )
     if os.name != "nt":
         ensure_executable_scripts(project_root)
@@ -1827,6 +1847,9 @@ def integration_upgrade(
                     project_root,
                     selected_script,
                     invoke_separator=_invoke_separator_for_integration(
+                        integration, {"integration_settings": settings}, key, parsed_options
+                    ),
+                    command_prefix=_command_prefix_for_integration(
                         integration, {"integration_settings": settings}, key, parsed_options
                     ),
                     force=force,
