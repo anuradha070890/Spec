@@ -7,9 +7,12 @@ third-party hosts on redirects.
 """
 
 import os
+import urllib.error
 import urllib.request
 from typing import Dict
 from urllib.parse import urlparse
+
+from specify_cli._download_security import is_https_or_localhost_http
 
 # GitHub-owned hostnames that should receive the Authorization header.
 # Includes codeload.github.com because GitHub archive URL downloads
@@ -63,7 +66,14 @@ class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        original_auth = req.get_header("Authorization")
+        if not is_https_or_localhost_http(newurl):
+            raise urllib.error.URLError(
+                f"Refusing unsafe redirect to non-HTTPS URL: {newurl}"
+            )
+
+        original_auth = req.get_header("Authorization") or req.unredirected_hdrs.get(
+            "Authorization"
+        )
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req is not None:
             hostname = (urlparse(newurl).hostname or "").lower()
@@ -76,17 +86,19 @@ class _StripAuthOnRedirect(urllib.request.HTTPRedirectHandler):
         return new_req
 
 
-def open_github_url(url: str, timeout: int = 10):
+def open_github_url(url: str, timeout: int = 10, *, strict_redirects: bool = False):
     """Open a URL with GitHub auth, stripping the header on cross-host redirects.
 
     When the request carries an Authorization header, a custom redirect
     handler drops that header if the redirect target is not a GitHub-owned
     domain, preventing token leakage to CDNs or other third-party hosts
     that GitHub may redirect to (e.g. S3 for release asset downloads).
+    When strict_redirects is true, the same redirect handler is used even
+    without auth so HTTPS downloads cannot silently downgrade to HTTP.
     """
     req = build_github_request(url)
 
-    if not req.get_header("Authorization"):
+    if not req.get_header("Authorization") and not strict_redirects:
         return urllib.request.urlopen(req, timeout=timeout)
 
     opener = urllib.request.build_opener(_StripAuthOnRedirect)
